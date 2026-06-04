@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Weather Dashboard</title>
+    <style>
+        :root {
+            --bg-grad: linear-gradient(180deg, #1d3557 0%, #0b132b 100%);
+            --card-bg: rgba(255, 255, 255, 0.06);
+            --card-border: rgba(255, 255, 255, 0.1);
+            --text-main: #ffffff;
+            --text-sub: #94a3b8;
+            --accent: #38bdf8;
+            --warning: #fbbf24;
+            --danger: #f87171;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background: var(--bg-grad);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 1.5rem;
+        }
+
+        .dashboard {
+            width: 100%;
+            max-width: 500px;
+            display: flex;
+            flex-direction: column;
+            gap: 1.2rem;
+        }
+
+        /* Glassmorphic Cards */
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 1.25rem;
+            padding: 1.5rem;
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+        }
+
+        /* Search Section */
+        .search-container {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        input {
+            flex: 1;
+            padding: 0.8rem 1.2rem;
+            border: 1px solid var(--card-border);
+            border-radius: 0.75rem;
+            background: rgba(0, 0, 0, 0.3);
+            color: #fff;
+            font-size: 1rem;
+            outline: none;
+        }
+
+        input:focus { border-color: var(--accent); }
+
+        button {
+            padding: 0.8rem 1.2rem;
+            border: none;
+            border-radius: 0.75rem;
+            background: var(--accent);
+            color: #0b132b;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        /* Hero Section */
+        .hero {
+            text-align: center;
+            padding: 2rem 1rem;
+        }
+
+        .location {
+            font-size: 1.8rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .main-temp {
+            font-size: 5rem;
+            font-weight: 800;
+            color: var(--text-main);
+            margin: 0.5rem 0;
+            line-height: 1;
+        }
+
+        .weather-desc {
+            font-size: 1.3rem;
+            color: var(--text-sub);
+            text-transform: capitalize;
+            margin-bottom: 0.5rem;
+        }
+
+        .hi-low {
+            font-size: 1rem;
+            color: var(--text-sub);
+        }
+
+        /* Hourly Horizontal Timeline */
+        .hourly-title {
+            font-size: 0.9rem;
+            color: var(--text-sub);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 1rem;
+        }
+
+        .hourly-container {
+            display: flex;
+            gap: 1rem;
+            overflow-x: auto;
+            padding-bottom: 0.5rem;
+        }
+
+        /* Hide scrollbar */
+        .hourly-container::-webkit-scrollbar { display: none; }
+
+        .hourly-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-width: 65px;
+            text-align: center;
+            font-size: 0.9rem;
+            gap: 0.4rem;
+        }
+
+        /* Skin/UV Warning Card */
+        .alert-card {
+            border-left: 4px solid var(--warning);
+            background: rgba(251, 191, 36, 0.05);
+        }
+
+        .alert-title {
+            font-weight: 600;
+            color: var(--warning);
+            margin-bottom: 0.25rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        /* Activity Card */
+        .activity-box {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .activity-icon {
+            font-size: 2.5rem;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 0.2rem 0.6rem;
+            border-radius: 0.5rem;
+            font-size: 0.8rem;
+            font-weight: 700;
+            margin-top: 0.25rem;
+        }
+
+        .status-poor { background: rgba(248, 113, 113, 0.2); color: var(--danger); }
+        .status-good { background: rgba(16, 185, 129, 0.2); color: #34d399; }
+
+        /* Multi-Day Future Prediction Grid */
+        .forecast-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.75rem 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .forecast-row:last-child { border: none; }
+        .day-name { width: 90px; }
+        .day-pop { width: 50px; color: var(--accent); font-size: 0.85rem; text-align: center;}
+        .day-temp { width: 80px; text-align: right; font-weight: 600; }
+
+        .error-msg {
+            color: var(--danger);
+            text-align: center;
+            display: none;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="dashboard">
+        
+        <div class="search-container">
+            <input type="text" id="city-search" placeholder="Search city..." value="Balangir">
+            <button onclick="getDetailedWeather()">Search</button>
+        </div>
+
+        <div id="error-alert" class="error-msg">Failed to retrieve data. Check key status.</div>
+
+        <div class="card hero">
+            <div class="location">📍 <span id="loc-name">Loading...</span></div>
+            <div class="main-temp" id="loc-temp">--°</div>
+            <div class="weather-desc" id="loc-desc">--</div>
+            <div class="hi-low" id="loc-range">↑ --° / ↓ --° • Feels like --°</div>
+        </div>
+
+        <div class="card">
+            <div class="hourly-title">Hourly Forecast</div>
+            <div class="hourly-container" id="hourly-list">
+                </div>
+        </div>
+
+        <div class="card alert-card">
+            <div class="alert-title">☀️ Protect your Skin</div>
+            <p style="font-size: 0.9rem; color: var(--text-sub);" id="uv-advice">UV indexing scales are high during daylight grids. Limit sun exposure if possible.</p>
+        </div>
+
+        <div class="card">
+            <div class="hourly-title">Outdoor Running Condition</div>
+            <div class="activity-box">
+                <div class="activity-icon" id="run-icon">🏃</div>
+                <div>
+                    <h4 style="font-size: 1.1rem;" id="run-status-text">Evaluating...</h4>
+                    <span class="status-badge" id="run-badge">--</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="hourly-title">5-Day Future Prediction</div>
+            <div id="extended-forecast">
+                </div>
+        </div>
+
+    </div>
+
+    <script>
+        // lowercase API key setup
+        const apiKey = "fa32e44f58ce417f566ced6e79fe69f8"; 
+
+        async function getDetailedWeather() {
+            const city = document.getElementById('city-search').value;
+            const errorAlert = document.getElementById('error-alert');
+            if(!city) return;
+
+            try {
+                errorAlert.style.display = 'none';
+
+                // Fetching Current Conditions
+                const currentRes = await fetch(`https://api.openweathermap.org/data/2.5/weather?q=${city}&units=metric&appid=${apiKey}`);
+                if(!currentRes.ok) throw new Error("Key pending or invalid city entry");
+                const currentData = await currentRes.json();
+
+                // Fetching Forecast Timelines
+                const forecastRes = await fetch(`https://api.openweathermap.org/data/2.5/forecast?q=${city}&units=metric&appid=${apiKey}`);
+                const forecastData = await forecastRes.json();
+
+                // 1. Update Core Hero Node
+                document.getElementById('loc-name').innerText = currentData.name;
+                document.getElementById('loc-temp').innerText = `${Math.round(currentData.main.temp)}°`;
+                document.getElementById('loc-desc').innerText = currentData.weather[0].description;
+                document.getElementById('loc-range').innerText = `↑ ${Math.round(currentData.main.temp_max)}° / ↓ ${Math.round(currentData.main.temp_min)}° • Feels like ${Math.round(currentData.main.feels_like)}°`;
+
+                // 2. Process Smart Running Advisor Logic
+                const currentTemp = currentData.main.temp;
+                const runBadge = document.getElementById('run-badge');
+                if(currentTemp > 35 || currentTemp < 5) {
+                    document.getElementById('run-status-text').innerText = "Extremely harsh conditions outside right now.";
+                    runBadge.innerText = "POOR";
+                    runBadge.className = "status-badge status-poor";
+                } else {
+                    document.getElementById('run-status-text').innerText = "Clear conditions. Good parameters for outdoor runs.";
+                    runBadge.innerText = "GOOD";
+                    runBadge.className = "status-badge status-good";
+                }
+
+                // 3. Update Hourly Data Scroll List (Next 6 segments)
+                const hourlyContainer = document.getElementById('hourly-list');
+                hourlyContainer.innerHTML = '';
+                const hourlySegments = forecastData.list.slice(0, 7);
+
+                hourlySegments.forEach(seg => {
+                    const time = new Date(seg.dt * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                    const temp = `${Math.round(seg.main.temp)}°`;
+                    const emoji = getWeatherIconEmoji(seg.weather[0].main);
+                    const pop = seg.pop > 0 ? `💧 ${Math.round(seg.pop * 100)}%` : '💧 0%';
+
+                    const item = `
+                        <div class="hourly-item">
+                            <span style="color: var(--text-sub); font-size:0.8rem;">${time}</span>
+                            <span style="font-size: 1.3rem;">${emoji}</span>
+                            <span style="font-weight:600;">${temp}</span>
+                            <span style="font-size:0.75rem; color: var(--accent);">${pop}</span>
+                        </div>
+                    `;
+                    hourlyContainer.insertAdjacentHTML('beforeend', item);
+                });
+
+                // 4. Update Extended 5-Day Forecast Stream List
+                const extendedContainer = document.getElementById('extended-forecast');
+                extendedContainer.innerHTML = '';
+                const multiDays = forecastData.list.filter((item, idx) => idx % 8 === 0).slice(0, 5);
+
+                multiDays.forEach(day => {
+                    const dayName = new Date(day.dt * 1000).toLocaleDateString('en-US', { weekday: 'long' });
+                    const emoji = getWeatherIconEmoji(day.weather[0].main);
+                    const pop = day.pop > 0 ? `💧 ${Math.round(day.pop * 100)}%` : ' ';
+                    const tempRange = `${Math.round(day.main.temp_max)}°  <span style="color: var(--text-sub); font-weight:400;">${Math.round(day.main.temp_min)}°</span>`;
+
+                    const row = `
+                        <div class="forecast-row">
+                            <div class="day-name">${dayName}</div>
+                            <div class="day-pop">${pop}</div>
+                            <div style="font-size:1.2rem;">${emoji}</div>
+                            <div class="day-temp">${tempRange}</div>
+                        </div>
+                    `;
+                    extendedContainer.insertAdjacentHTML('beforeend', row);
+                });
+
+            } catch (err) {
+                console.error(err);
+                errorAlert.style.display = 'block';
+            }
+        }
+
+        function getWeatherIconEmoji(status) {
+            status = status.toLowerCase();
+            if (status.includes('cloud')) return '☁️';
+            if (status.includes('rain')) return '🌧️';
+            if (status.includes('clear')) return '☀️';
+            if (status.includes('snow')) return '❄️';
+            if (status.includes('thunder')) return '⛈️';
+            return '🌤️';
+        }
+
+        window.onload = () => {
+            getDetailedWeather();
+        };
+    </script>
+</body>
+</html>
+
